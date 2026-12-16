@@ -25,7 +25,7 @@ function ResponsiveRig({ children }: { children: React.ReactNode }) {
     const targetZ = aspect < 1.0
       ? Math.max(minVerticalZ, 3.62 / (halfTanFov * Math.max(0.35, aspect)))
       : minVerticalZ
-    const targetY = aspect < 0.8 ? 0.22 : 0.15
+    const targetY = 0.1
 
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, Math.min(1, delta * 8))
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, Math.min(1, delta * 8))

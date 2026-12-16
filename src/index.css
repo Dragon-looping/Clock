@@ -2,8 +2,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-clock: 'Quicksand', 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 
   html,
@@ -20,28 +21,31 @@
   }
 }
 
+.font-serif-anime {
+  font-family: var(--font-serif);
+}
+
 .font-mono-tabular {
-  font-family: var(--font-mono);
+  font-family: var(--font-clock);
   font-variant-numeric: tabular-nums;
 }
 
-.digit-sunlit {
+.digit-countryside {
   text-shadow:
-    0 2px 14px rgba(15, 23, 42, 0.45),
-    0 0 26px rgba(254, 243, 199, 0.55);
+    0 1px 14px rgba(255, 250, 240, 0.95),
+    0 2px 4px rgba(255, 255, 255, 0.7);
 }
 
-.digit-sunlit-complete {
+.digit-countryside-complete {
   text-shadow:
-    0 2px 16px rgba(146, 64, 14, 0.5),
-    0 0 34px rgba(251, 191, 36, 0.85),
-    0 0 60px rgba(255, 255, 255, 0.75);
+    0 2px 12px rgba(255, 250, 240, 0.9),
+    0 0 24px rgba(212, 163, 89, 0.45);
 }
 
 /* Custom daylight datetime-local calendar icon */
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
 /* Hide number input spinners */
