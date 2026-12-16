@@ -125,6 +125,7 @@ function createTabbyTailTexture(): THREE.CanvasTexture {
 export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
   const orbitAngleRef = useRef(Math.PI / 2)
+  const stridePhaseRef = useRef(0)
   const bodyGroupRef = useRef<THREE.Group>(null)
   const headGroupRef = useRef<THREE.Group>(null)
   const tailGroupRef = useRef<THREE.Group>(null)
@@ -262,6 +263,41 @@ export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
       orbitGroupRef.current.position.set(x, y, 0.24)
       orbitGroupRef.current.rotation.z = angle - Math.PI / 2
       orbitGroupRef.current.rotation.x = 0.06
+    }
+
+    // Natural 4-leg kitten gallop synchronized to movement speed
+    stridePhaseRef.current += dt * speed * 14.5
+    const phase = stridePhaseRef.current
+
+    if (frontLeftLegRef.current && frontRightLegRef.current) {
+      frontLeftLegRef.current.rotation.x = Math.sin(phase) * 0.7
+      frontRightLegRef.current.rotation.x = Math.sin(phase + 0.55) * 0.7
+    }
+
+    if (rearLeftLegRef.current && rearRightLegRef.current) {
+      rearLeftLegRef.current.rotation.x = Math.sin(phase + Math.PI) * 0.76
+      rearRightLegRef.current.rotation.x = Math.sin(phase + Math.PI + 0.55) * 0.76
+    }
+
+    if (bodyGroupRef.current) {
+      bodyGroupRef.current.position.y = 0.34 + Math.abs(Math.sin(phase)) * 0.06
+      bodyGroupRef.current.rotation.x = Math.cos(phase) * 0.1
+    }
+
+    if (tailGroupRef.current) {
+      tailGroupRef.current.rotation.x = Math.sin(phase - 0.9) * 0.2
+      tailGroupRef.current.rotation.y = Math.cos(phase * 0.5) * 0.16
+    }
+
+    if (headGroupRef.current) {
+      headGroupRef.current.rotation.x = -Math.cos(phase) * 0.06 - 0.05
+      headGroupRef.current.rotation.y = Math.sin(t * 1.1) * 0.07
+    }
+
+    if (leftEarRef.current && rightEarRef.current) {
+      const earBounce = Math.sin(phase * 2) * 0.05
+      leftEarRef.current.rotation.z = 0.24 + earBounce
+      rightEarRef.current.rotation.z = -0.24 - earBounce
     }
 
     const bs = blinkState.current
