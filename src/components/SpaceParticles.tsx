@@ -13,10 +13,10 @@ function createGlowTexture(): THREE.CanvasTexture {
   canvas.height = 64
   const ctx = canvas.getContext('2d')!
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
-  gradient.addColorStop(0.25, 'rgba(216, 180, 254, 0.75)')
-  gradient.addColorStop(0.6, 'rgba(157, 78, 221, 0.22)')
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.95)')
+  gradient.addColorStop(0.3, 'rgba(254, 243, 199, 0.7)')
+  gradient.addColorStop(0.65, 'rgba(253, 230, 138, 0.22)')
+  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, 64, 64)
   const tex = new THREE.CanvasTexture(canvas)
@@ -26,15 +26,15 @@ function createGlowTexture(): THREE.CanvasTexture {
 
 export function SpaceParticles({ status }: SpaceParticlesProps) {
   const pointsRef = useRef<THREE.Points>(null)
-  const count = 180
+  const count = 110
 
   const { positions, colors } = useMemo(() => {
     const pos = new Float32Array(count * 3)
     const col = new Float32Array(count * 3)
 
-    const violet = new THREE.Color('#a855f7')
-    const pink = new THREE.Color('#f472b6')
-    const ice = new THREE.Color('#e2e8f0')
+    const warmGold = new THREE.Color('#fde68a')
+    const cream = new THREE.Color('#fffbeb')
+    const sky = new THREE.Color('#e0f2fe')
 
     for (let i = 0; i < count; i++) {
       const r = 3.2 + Math.random() * 9.5
@@ -46,7 +46,7 @@ export function SpaceParticles({ status }: SpaceParticlesProps) {
       pos[i * 3 + 2] = (Math.random() - 0.5) * 10 - 1.5
 
       const pick = Math.random()
-      const c = pick < 0.55 ? violet : pick < 0.85 ? pink : ice
+      const c = pick < 0.45 ? warmGold : pick < 0.8 ? cream : sky
       col[i * 3] = c.r
       col[i * 3 + 1] = c.g
       col[i * 3 + 2] = c.b
