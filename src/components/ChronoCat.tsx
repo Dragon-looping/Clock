@@ -9,6 +9,7 @@ interface ChronoCatProps {
 
 export const CAT_ORBIT_RADIUS = 2.86
 export const CAT_CLOCK_CENTER_Y = 0.1
+export const CAT_ORBIT_SPEED = 0.62
 
 function createTabbyBodyTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -121,8 +122,9 @@ function createTabbyTailTexture(): THREE.CanvasTexture {
   return tex
 }
 
-export const ChronoCat = memo(function ChronoCat({ status: _status }: ChronoCatProps) {
+export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
+  const orbitAngleRef = useRef(Math.PI / 2)
   const bodyGroupRef = useRef<THREE.Group>(null)
   const headGroupRef = useRef<THREE.Group>(null)
   const tailGroupRef = useRef<THREE.Group>(null)
@@ -245,8 +247,23 @@ export const ChronoCat = memo(function ChronoCat({ status: _status }: ChronoCatP
     tailGeometry,
   ])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime
+    const dt = Math.min(delta, 0.05)
+    const speed = status === 'completed' ? CAT_ORBIT_SPEED * 1.4 : CAT_ORBIT_SPEED
+
+    // Continuous clockwise 360-degree orbit (independent of timer pause/resume)
+    orbitAngleRef.current -= dt * speed
+    const angle = orbitAngleRef.current
+
+    if (orbitGroupRef.current) {
+      const x = Math.cos(angle) * CAT_ORBIT_RADIUS
+      const y = CAT_CLOCK_CENTER_Y + Math.sin(angle) * CAT_ORBIT_RADIUS
+      orbitGroupRef.current.position.set(x, y, 0.24)
+      orbitGroupRef.current.rotation.z = angle - Math.PI / 2
+      orbitGroupRef.current.rotation.x = 0.06
+    }
+
     const bs = blinkState.current
     if (!bs.isBlinking && t >= bs.nextBlinkTime) {
       bs.isBlinking = true
