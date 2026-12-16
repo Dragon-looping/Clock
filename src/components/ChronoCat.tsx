@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TimerStatus } from '../hooks/useCountdown'
+import { CatEnergyTrail } from './CatEnergyTrail'
 
 interface ChronoCatProps {
   status: TimerStatus
@@ -29,6 +30,8 @@ export function ChronoCat({ status }: ChronoCatProps) {
   const rearRightLegRef = useRef<THREE.Group>(null)
 
   const eyeMatRef = useRef<THREE.MeshStandardMaterial>(null)
+  const catAuraLightRef = useRef<THREE.PointLight>(null)
+  const topGlowMatRef = useRef<THREE.MeshBasicMaterial>(null)
   const hoveredRef = useRef(false)
 
   // Blink state stored in ref to avoid React re-renders in useFrame
@@ -164,24 +167,60 @@ export function ChronoCat({ status }: ChronoCatProps) {
         ? 4.6 + Math.sin(t * 6) * 1.2
         : hoveredRef.current
           ? 4.4
-          : 3.2
+          : 3.4
+    }
+
+    // Subtle neon pulse when passing the 12 o'clock top of the clock
+    const topPass = Math.pow(Math.max(0, Math.sin(angle)), 6)
+    if (catAuraLightRef.current) {
+      catAuraLightRef.current.intensity = 1.6 + topPass * 3.8 + (isCompleted ? 1.5 : 0)
+    }
+    if (topGlowMatRef.current) {
+      topGlowMatRef.current.opacity = topPass * 0.42
     }
   })
 
   return (
-    <group
-      ref={orbitGroupRef}
-      position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS, 0.24]}
-      onPointerOver={(e) => {
-        e.stopPropagation()
-        hoveredRef.current = true
-        document.body.style.cursor = 'pointer'
-      }}
-      onPointerOut={() => {
-        hoveredRef.current = false
-        document.body.style.cursor = 'auto'
-      }}
-    >
+    <>
+      <CatEnergyTrail
+        orbitAngleRef={orbitAngleRef}
+        orbitRadius={CAT_ORBIT_RADIUS}
+        centerY={CAT_CLOCK_CENTER_Y}
+      />
+
+      {/* Subtle 12 o'clock zenith halo that glows as the cat passes the top */}
+      <mesh position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS - 0.1, 0.14]}>
+        <ringGeometry args={[0.18, 0.42, 32]} />
+        <meshBasicMaterial
+          ref={topGlowMatRef}
+          color="#c084fc"
+          transparent
+          opacity={0}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      <group
+        ref={orbitGroupRef}
+        position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS, 0.24]}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          hoveredRef.current = true
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          hoveredRef.current = false
+          document.body.style.cursor = 'auto'
+        }}
+      >
+        <pointLight
+          ref={catAuraLightRef}
+          position={[0, 0.25, 0.2]}
+          color="#c084fc"
+          intensity={1.6}
+          distance={2.6}
+        />
       {/* Cat model oriented along local +X (rotated +90deg around Y from +Z muzzle) */}
       <group rotation={[0, Math.PI / 2, 0]} scale={0.56}>
         <group ref={bodyGroupRef} position={[0, 0.34, 0]}>
@@ -356,5 +395,6 @@ export function ChronoCat({ status }: ChronoCatProps) {
         </group>
       </group>
     </group>
+    </>
   )
 }
