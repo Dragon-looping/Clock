@@ -9,9 +9,11 @@ interface ChronoCatProps {
 
 export const CAT_ORBIT_RADIUS = 2.88
 export const CAT_CLOCK_CENTER_Y = 0.1
+export const CAT_ORBIT_SPEED = 0.58
 
 export function ChronoCat({ status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
+  const orbitAngleRef = useRef(Math.PI / 2)
   const bodyGroupRef = useRef<THREE.Group>(null)
   const headGroupRef = useRef<THREE.Group>(null)
   const tailGroupRef = useRef<THREE.Group>(null)
@@ -70,9 +72,21 @@ export function ChronoCat({ status }: ChronoCatProps) {
     }
   }, [furMaterial, tailGeometry])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime
+    const dt = Math.min(delta, 0.05)
     const isCompleted = status === 'completed'
+    const angularSpeed = isCompleted ? CAT_ORBIT_SPEED * 1.35 : CAT_ORBIT_SPEED
+
+    // Clockwise circular orbit around the outer clock ring
+    orbitAngleRef.current -= dt * angularSpeed
+    const angle = orbitAngleRef.current
+
+    if (orbitGroupRef.current) {
+      const x = Math.cos(angle) * CAT_ORBIT_RADIUS
+      const y = CAT_CLOCK_CENTER_Y + Math.sin(angle) * CAT_ORBIT_RADIUS
+      orbitGroupRef.current.position.set(x, y, 0.24)
+    }
 
     // Natural occasional blinking
     const bs = blinkState.current
