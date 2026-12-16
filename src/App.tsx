@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useCountdown } from './hooks/useCountdown'
 import { CountdownDisplay } from './components/CountdownDisplay'
 import { ControlPanel } from './components/ControlPanel'
+import { CountrysideBackdrop } from './components/CountrysideBackdrop'
 import { playCompletionChime, playSubtleClick } from './utils/sound'
 
 const Scene3D = lazy(() =>
@@ -57,19 +58,12 @@ export function App() {
   )
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#030306] select-none">
-      {/* Subtle Ambient Radial Glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-60"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 48%, rgba(126, 34, 206, 0.16) 0%, rgba(15, 10, 26, 0.08) 42%, rgba(3, 3, 6, 0.95) 80%)',
-        }}
-      />
+    <main className="relative w-screen h-screen overflow-hidden bg-[#4ea8de] select-none">
+      {/* Full-Screen Anime Countryside Environment */}
+      <CountrysideBackdrop />
 
-      {/* 3D World: Clock + Chrono Cat + Particles */}
-      <Suspense fallback={<div className="fixed inset-0 bg-[#030306]" />}>
+      {/* 3D World: Clock + Kitten + Daylight Atmosphere */}
+      <Suspense fallback={<div className="fixed inset-0" />}>
         <Scene3D
           progress={breakdown.progress}
           seconds={breakdown.seconds}
