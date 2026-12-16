@@ -14,6 +14,7 @@ export const CAT_ORBIT_SPEED = 0.58
 export function ChronoCat({ status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
   const orbitAngleRef = useRef(Math.PI / 2)
+  const stridePhaseRef = useRef(0)
   const bodyGroupRef = useRef<THREE.Group>(null)
   const headGroupRef = useRef<THREE.Group>(null)
   const tailGroupRef = useRef<THREE.Group>(null)
@@ -96,6 +97,41 @@ export function ChronoCat({ status }: ChronoCatProps) {
         hoveredRef.current ? 0.14 : 0.06,
         dt * 5
       )
+    }
+
+    // Synchronized feline gallop cycle
+    stridePhaseRef.current += dt * angularSpeed * 14.5
+    const phase = stridePhaseRef.current
+
+    if (frontLeftLegRef.current && frontRightLegRef.current) {
+      frontLeftLegRef.current.rotation.x = Math.sin(phase) * 0.68
+      frontRightLegRef.current.rotation.x = Math.sin(phase + 0.55) * 0.68
+    }
+
+    if (rearLeftLegRef.current && rearRightLegRef.current) {
+      rearLeftLegRef.current.rotation.x = Math.sin(phase + Math.PI) * 0.74
+      rearRightLegRef.current.rotation.x = Math.sin(phase + Math.PI + 0.55) * 0.74
+    }
+
+    if (bodyGroupRef.current) {
+      bodyGroupRef.current.position.y = 0.34 + Math.abs(Math.sin(phase)) * 0.055
+      bodyGroupRef.current.rotation.x = Math.cos(phase) * 0.09
+    }
+
+    if (tailGroupRef.current) {
+      tailGroupRef.current.rotation.x = Math.sin(phase - 0.9) * 0.18
+      tailGroupRef.current.rotation.y = Math.cos(phase * 0.5) * 0.14
+    }
+
+    if (headGroupRef.current) {
+      headGroupRef.current.rotation.x = -Math.cos(phase) * 0.06 - 0.06
+      headGroupRef.current.rotation.y = Math.sin(t * 1.1) * 0.06
+    }
+
+    if (leftEarRef.current && rightEarRef.current) {
+      const earBob = Math.sin(phase * 2) * 0.045
+      leftEarRef.current.rotation.z = 0.22 + earBob
+      rightEarRef.current.rotation.z = -0.22 - earBob
     }
 
     // Natural occasional blinking
