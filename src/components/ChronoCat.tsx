@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TimerStatus } from '../hooks/useCountdown'
@@ -12,7 +12,7 @@ export const CAT_ORBIT_RADIUS = 2.88
 export const CAT_CLOCK_CENTER_Y = 0.1
 export const CAT_ORBIT_SPEED = 0.58
 
-export function ChronoCat({ status }: ChronoCatProps) {
+export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
   const orbitAngleRef = useRef(Math.PI / 2)
   const stridePhaseRef = useRef(0)
@@ -73,6 +73,7 @@ export function ChronoCat({ status }: ChronoCatProps) {
     return () => {
       furMaterial.dispose()
       tailGeometry.dispose()
+      document.body.style.cursor = 'auto'
     }
   }, [furMaterial, tailGeometry])
 
@@ -397,4 +398,4 @@ export function ChronoCat({ status }: ChronoCatProps) {
     </group>
     </>
   )
-}
+})

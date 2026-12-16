@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TimerStatus } from '../hooks/useCountdown'
@@ -56,6 +56,12 @@ export function SpaceParticles({ status }: SpaceParticlesProps) {
   }, [])
 
   const glowTexture = useMemo(() => createGlowTexture(), [])
+
+  useEffect(() => {
+    return () => {
+      glowTexture.dispose()
+    }
+  }, [glowTexture])
 
   useFrame((state, delta) => {
     if (!pointsRef.current) return
