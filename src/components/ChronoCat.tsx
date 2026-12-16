@@ -2,20 +2,127 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TimerStatus } from '../hooks/useCountdown'
-import { CatEnergyTrail } from './CatEnergyTrail'
 
 interface ChronoCatProps {
   status: TimerStatus
 }
 
-export const CAT_ORBIT_RADIUS = 2.88
+export const CAT_ORBIT_RADIUS = 2.86
 export const CAT_CLOCK_CENTER_Y = 0.1
-export const CAT_ORBIT_SPEED = 0.58
 
-export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
+function createTabbyBodyTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+
+  // Rich warm orange fur base
+  const grad = ctx.createLinearGradient(0, 0, 0, 256)
+  grad.addColorStop(0, '#e3741c')
+  grad.addColorStop(0.55, '#eb882d')
+  grad.addColorStop(1, '#f8dfc2')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 256)
+
+  // Darker orange mackerel tabby stripes
+  ctx.strokeStyle = 'rgba(156, 54, 6, 0.72)'
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 11; i++) {
+    const x = 16 + i * 22
+    ctx.lineWidth = 6 + (i % 2) * 2
+    ctx.beginPath()
+    ctx.moveTo(x, 12)
+    ctx.quadraticCurveTo(x + (i % 2 === 0 ? 10 : -10), 95, x + 2, 185)
+    ctx.stroke()
+  }
+
+  // Soft fur brush strokes
+  for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 232, 200, 0.22)' : 'rgba(170, 62, 10, 0.16)'
+    const fx = Math.random() * 256
+    const fy = Math.random() * 256
+    ctx.fillRect(fx, fy, 1.5, 5)
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+function createTabbyHeadTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = '#ea8328'
+  ctx.fillRect(0, 0, 256, 256)
+
+  // Forehead tabby 'M' stripes
+  ctx.strokeStyle = 'rgba(148, 48, 5, 0.78)'
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath()
+    ctx.moveTo(128 + i * 16, 42)
+    ctx.quadraticCurveTo(128 + i * 19, 82, 128 + i * 14, 118)
+    ctx.stroke()
+  }
+
+  // Cheek stripes
+  for (let s = -1; s <= 1; s += 2) {
+    for (let j = 0; j < 2; j++) {
+      ctx.beginPath()
+      ctx.moveTo(128 + s * 42, 138 + j * 16)
+      ctx.quadraticCurveTo(128 + s * 76, 146 + j * 14, 128 + s * 98, 162 + j * 12)
+      ctx.stroke()
+    }
+  }
+
+  // Soft cream chin/lower face highlight
+  const chinGrad = ctx.createRadialGradient(128, 195, 8, 128, 195, 65)
+  chinGrad.addColorStop(0, 'rgba(255, 245, 230, 0.85)')
+  chinGrad.addColorStop(1, 'rgba(255, 245, 230, 0)')
+  ctx.fillStyle = chinGrad
+  ctx.fillRect(0, 120, 256, 136)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+function createTabbyTailTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = '#e87f24'
+  ctx.fillRect(0, 0, 256, 128)
+
+  // Alternating dark-orange tabby rings along the tail
+  ctx.fillStyle = 'rgba(154, 52, 6, 0.78)'
+  for (let i = 0; i < 8; i++) {
+    ctx.fillRect(14 + i * 30, 0, 13, 128)
+  }
+
+  // Cream tail tip
+  const tipGrad = ctx.createLinearGradient(220, 0, 256, 0)
+  tipGrad.addColorStop(0, 'rgba(255, 242, 222, 0)')
+  tipGrad.addColorStop(1, 'rgba(255, 242, 222, 0.9)')
+  ctx.fillStyle = tipGrad
+  ctx.fillRect(216, 0, 40, 128)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+export const ChronoCat = memo(function ChronoCat({ status: _status }: ChronoCatProps) {
   const orbitGroupRef = useRef<THREE.Group>(null)
-  const orbitAngleRef = useRef(Math.PI / 2)
-  const stridePhaseRef = useRef(0)
   const bodyGroupRef = useRef<THREE.Group>(null)
   const headGroupRef = useRef<THREE.Group>(null)
   const tailGroupRef = useRef<THREE.Group>(null)
@@ -29,121 +136,122 @@ export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
   const rearLeftLegRef = useRef<THREE.Group>(null)
   const rearRightLegRef = useRef<THREE.Group>(null)
 
-  const eyeMatRef = useRef<THREE.MeshStandardMaterial>(null)
-  const catAuraLightRef = useRef<THREE.PointLight>(null)
-  const topGlowMatRef = useRef<THREE.MeshBasicMaterial>(null)
-  const hoveredRef = useRef(false)
-
-  // Blink state stored in ref to avoid React re-renders in useFrame
   const blinkState = useRef({
-    nextBlinkTime: 2.8,
+    nextBlinkTime: 2.5,
     isBlinking: false,
     blinkStart: 0,
   })
 
-  // Glossy luxury black fur material
-  const furMaterial = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#07070c',
-        roughness: 0.26,
-        metalness: 0.2,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.14,
-        sheen: 0.9,
-        sheenRoughness: 0.3,
-        sheenColor: new THREE.Color('#9d4edd'),
-      }),
-    []
-  )
+  const {
+    bodyTexture,
+    headTexture,
+    tailTexture,
+    bodyMaterial,
+    headMaterial,
+    tailMaterial,
+    creamMaterial,
+    pinkMaterial,
+    eyeIrisMaterial,
+    tailGeometry,
+  } = useMemo(() => {
+    const bTex = createTabbyBodyTexture()
+    const hTex = createTabbyHeadTexture()
+    const tTex = createTabbyTailTexture()
 
-  // Sleek horizontal running tail geometry
-  const tailGeometry = useMemo(() => {
+    const bMat = new THREE.MeshStandardMaterial({
+      map: bTex,
+      roughness: 0.78,
+      metalness: 0.02,
+    })
+
+    const hMat = new THREE.MeshStandardMaterial({
+      map: hTex,
+      roughness: 0.76,
+      metalness: 0.02,
+    })
+
+    const tMat = new THREE.MeshStandardMaterial({
+      map: tTex,
+      roughness: 0.78,
+      metalness: 0.02,
+    })
+
+    const cMat = new THREE.MeshStandardMaterial({
+      color: '#fff4e2',
+      roughness: 0.82,
+      metalness: 0.01,
+    })
+
+    const pMat = new THREE.MeshStandardMaterial({
+      color: '#f48fb1',
+      roughness: 0.45,
+      metalness: 0.04,
+    })
+
+    const irisMat = new THREE.MeshStandardMaterial({
+      color: '#d97706',
+      emissive: '#92400e',
+      emissiveIntensity: 0.25,
+      roughness: 0.14,
+      metalness: 0.1,
+    })
+
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0, 0.08, -0.22),
-      new THREE.Vector3(0, 0.2, -0.44),
-      new THREE.Vector3(0, 0.28, -0.64),
-      new THREE.Vector3(0, 0.22, -0.78),
+      new THREE.Vector3(0, 0.08, -0.2),
+      new THREE.Vector3(0, 0.22, -0.4),
+      new THREE.Vector3(0, 0.34, -0.58),
+      new THREE.Vector3(0, 0.38, -0.74),
     ])
-    return new THREE.TubeGeometry(curve, 28, 0.036, 12, false)
+    const tGeom = new THREE.TubeGeometry(curve, 28, 0.052, 14, false)
+
+    return {
+      bodyTexture: bTex,
+      headTexture: hTex,
+      tailTexture: tTex,
+      bodyMaterial: bMat,
+      headMaterial: hMat,
+      tailMaterial: tMat,
+      creamMaterial: cMat,
+      pinkMaterial: pMat,
+      eyeIrisMaterial: irisMat,
+      tailGeometry: tGeom,
+    }
   }, [])
 
   useEffect(() => {
     return () => {
-      furMaterial.dispose()
+      bodyTexture.dispose()
+      headTexture.dispose()
+      tailTexture.dispose()
+      bodyMaterial.dispose()
+      headMaterial.dispose()
+      tailMaterial.dispose()
+      creamMaterial.dispose()
+      pinkMaterial.dispose()
+      eyeIrisMaterial.dispose()
       tailGeometry.dispose()
-      document.body.style.cursor = 'auto'
     }
-  }, [furMaterial, tailGeometry])
+  }, [
+    bodyTexture,
+    headTexture,
+    tailTexture,
+    bodyMaterial,
+    headMaterial,
+    tailMaterial,
+    creamMaterial,
+    pinkMaterial,
+    eyeIrisMaterial,
+    tailGeometry,
+  ])
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const t = state.clock.elapsedTime
-    const dt = Math.min(delta, 0.05)
-    const isCompleted = status === 'completed'
-    const angularSpeed = isCompleted ? CAT_ORBIT_SPEED * 1.35 : CAT_ORBIT_SPEED
-
-    // Clockwise circular orbit around the outer clock ring
-    orbitAngleRef.current -= dt * angularSpeed
-    const angle = orbitAngleRef.current
-
-    if (orbitGroupRef.current) {
-      const x = Math.cos(angle) * CAT_ORBIT_RADIUS
-      const y = CAT_CLOCK_CENTER_Y + Math.sin(angle) * CAT_ORBIT_RADIUS
-      orbitGroupRef.current.position.set(x, y, 0.24)
-
-      // Align local +Y radially outward and local +X along the clockwise tangent
-      const tangentZ = angle - Math.PI / 2
-      orbitGroupRef.current.rotation.z = tangentZ
-      // Subtle inward bank toward the viewer for 3D depth
-      orbitGroupRef.current.rotation.x = THREE.MathUtils.lerp(
-        orbitGroupRef.current.rotation.x,
-        hoveredRef.current ? 0.14 : 0.06,
-        dt * 5
-      )
-    }
-
-    // Synchronized feline gallop cycle
-    stridePhaseRef.current += dt * angularSpeed * 14.5
-    const phase = stridePhaseRef.current
-
-    if (frontLeftLegRef.current && frontRightLegRef.current) {
-      frontLeftLegRef.current.rotation.x = Math.sin(phase) * 0.68
-      frontRightLegRef.current.rotation.x = Math.sin(phase + 0.55) * 0.68
-    }
-
-    if (rearLeftLegRef.current && rearRightLegRef.current) {
-      rearLeftLegRef.current.rotation.x = Math.sin(phase + Math.PI) * 0.74
-      rearRightLegRef.current.rotation.x = Math.sin(phase + Math.PI + 0.55) * 0.74
-    }
-
-    if (bodyGroupRef.current) {
-      bodyGroupRef.current.position.y = 0.34 + Math.abs(Math.sin(phase)) * 0.055
-      bodyGroupRef.current.rotation.x = Math.cos(phase) * 0.09
-    }
-
-    if (tailGroupRef.current) {
-      tailGroupRef.current.rotation.x = Math.sin(phase - 0.9) * 0.18
-      tailGroupRef.current.rotation.y = Math.cos(phase * 0.5) * 0.14
-    }
-
-    if (headGroupRef.current) {
-      headGroupRef.current.rotation.x = -Math.cos(phase) * 0.06 - 0.06
-      headGroupRef.current.rotation.y = Math.sin(t * 1.1) * 0.06
-    }
-
-    if (leftEarRef.current && rightEarRef.current) {
-      const earBob = Math.sin(phase * 2) * 0.045
-      leftEarRef.current.rotation.z = 0.22 + earBob
-      rightEarRef.current.rotation.z = -0.22 - earBob
-    }
-
-    // Natural occasional blinking
     const bs = blinkState.current
     if (!bs.isBlinking && t >= bs.nextBlinkTime) {
       bs.isBlinking = true
       bs.blinkStart = t
-      bs.nextBlinkTime = t + 3.0 + Math.random() * 2.8
+      bs.nextBlinkTime = t + 2.8 + Math.random() * 2.6
     }
 
     let eyeScaleY = 1
@@ -153,8 +261,7 @@ export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
       if (elapsed >= duration) {
         bs.isBlinking = false
       } else {
-        const phase = elapsed / duration
-        eyeScaleY = Math.max(0.06, Math.abs(Math.cos(phase * Math.PI)))
+        eyeScaleY = Math.max(0.08, Math.abs(Math.cos((elapsed / duration) * Math.PI)))
       }
     }
 
@@ -162,240 +269,194 @@ export const ChronoCat = memo(function ChronoCat({ status }: ChronoCatProps) {
       leftEyeRef.current.scale.y = eyeScaleY
       rightEyeRef.current.scale.y = eyeScaleY
     }
-
-    if (eyeMatRef.current) {
-      eyeMatRef.current.emissiveIntensity = isCompleted
-        ? 4.6 + Math.sin(t * 6) * 1.2
-        : hoveredRef.current
-          ? 4.4
-          : 3.4
-    }
-
-    // Subtle neon pulse when passing the 12 o'clock top of the clock
-    const topPass = Math.pow(Math.max(0, Math.sin(angle)), 6)
-    if (catAuraLightRef.current) {
-      catAuraLightRef.current.intensity = 1.6 + topPass * 3.8 + (isCompleted ? 1.5 : 0)
-    }
-    if (topGlowMatRef.current) {
-      topGlowMatRef.current.opacity = topPass * 0.42
-    }
   })
 
   return (
-    <>
-      <CatEnergyTrail
-        orbitAngleRef={orbitAngleRef}
-        orbitRadius={CAT_ORBIT_RADIUS}
-        centerY={CAT_CLOCK_CENTER_Y}
-      />
-
-      {/* Subtle 12 o'clock zenith halo that glows as the cat passes the top */}
-      <mesh position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS - 0.1, 0.14]}>
-        <ringGeometry args={[0.18, 0.42, 32]} />
-        <meshBasicMaterial
-          ref={topGlowMatRef}
-          color="#c084fc"
-          transparent
-          opacity={0}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
-
-      <group
-        ref={orbitGroupRef}
-        position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS, 0.24]}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          hoveredRef.current = true
-          document.body.style.cursor = 'pointer'
-        }}
-        onPointerOut={() => {
-          hoveredRef.current = false
-          document.body.style.cursor = 'auto'
-        }}
-      >
-        <pointLight
-          ref={catAuraLightRef}
-          position={[0, 0.25, 0.2]}
-          color="#c084fc"
-          intensity={1.6}
-          distance={2.6}
-        />
-      {/* Cat model oriented along local +X (rotated +90deg around Y from +Z muzzle) */}
-      <group rotation={[0, Math.PI / 2, 0]} scale={0.56}>
+    <group
+      ref={orbitGroupRef}
+      position={[0, CAT_CLOCK_CENTER_Y + CAT_ORBIT_RADIUS, 0.24]}
+    >
+      {/* Kitten oriented along local +X */}
+      <group rotation={[0, Math.PI / 2, 0]} scale={0.58}>
         <group ref={bodyGroupRef} position={[0, 0.34, 0]}>
-          {/* Sleek Elongated Feline Torso */}
-          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.78, 1.45, 0.85]} material={furMaterial} castShadow>
-            <capsuleGeometry args={[0.17, 0.32, 16, 24]} />
+          {/* Plump Kitten Torso */}
+          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.88, 1.32, 0.92]} material={bodyMaterial} castShadow>
+            <capsuleGeometry args={[0.18, 0.26, 16, 24]} />
           </mesh>
 
-          {/* Muscular Chest */}
-          <mesh position={[0, 0.02, 0.22]} scale={[0.92, 0.95, 1.05]} material={furMaterial} castShadow>
-            <sphereGeometry args={[0.165, 24, 24]} />
+          {/* Fluffy Cream Chest Bib */}
+          <mesh position={[0, 0.02, 0.22]} scale={[0.85, 0.95, 0.8]} material={creamMaterial} castShadow>
+            <sphereGeometry args={[0.145, 20, 20]} />
           </mesh>
 
-          {/* Hindquarters */}
-          <mesh position={[0, 0.03, -0.24]} scale={[0.88, 0.95, 1.05]} material={furMaterial} castShadow>
-            <sphereGeometry args={[0.16, 24, 24]} />
+          {/* Rounded Hindquarters */}
+          <mesh position={[0, 0.02, -0.2]} scale={[0.92, 0.96, 1.02]} material={bodyMaterial} castShadow>
+            <sphereGeometry args={[0.175, 22, 22]} />
           </mesh>
 
           {/* Neck */}
-          <mesh position={[0, 0.16, 0.32]} rotation={[0.42, 0, 0]} material={furMaterial}>
-            <cylinderGeometry args={[0.095, 0.125, 0.2, 20]} />
+          <mesh position={[0, 0.15, 0.26]} rotation={[0.38, 0, 0]} material={bodyMaterial}>
+            <cylinderGeometry args={[0.11, 0.135, 0.16, 20]} />
           </mesh>
 
-          {/* Cyberpunk Neon Collar */}
-          <mesh position={[0, 0.13, 0.3]} rotation={[Math.PI / 2 + 0.42, 0, 0]}>
-            <torusGeometry args={[0.125, 0.013, 12, 32]} />
-            <meshStandardMaterial
-              color="#f472b6"
-              emissive="#c084fc"
-              emissiveIntensity={2.8}
-              toneMapped={false}
-            />
-          </mesh>
-
-          {/* Front Left Leg */}
-          <group ref={frontLeftLegRef} position={[-0.1, -0.04, 0.24]}>
-            <mesh position={[0, -0.14, 0]} material={furMaterial} castShadow>
-              <capsuleGeometry args={[0.042, 0.22, 10, 14]} />
+          {/* Front Left Leg + Cream Paw */}
+          <group ref={frontLeftLegRef} position={[-0.1, -0.04, 0.2]}>
+            <mesh position={[0, -0.13, 0]} material={bodyMaterial} castShadow>
+              <capsuleGeometry args={[0.048, 0.19, 12, 16]} />
             </mesh>
-            <mesh position={[0, -0.28, 0.03]} scale={[1, 0.65, 1.35]} material={furMaterial}>
-              <sphereGeometry args={[0.046, 14, 14]} />
+            <mesh position={[0, -0.26, 0.025]} scale={[1.05, 0.72, 1.32]} material={creamMaterial} castShadow>
+              <sphereGeometry args={[0.056, 16, 16]} />
             </mesh>
           </group>
 
-          {/* Front Right Leg */}
-          <group ref={frontRightLegRef} position={[0.1, -0.04, 0.24]}>
-            <mesh position={[0, -0.14, 0]} material={furMaterial} castShadow>
-              <capsuleGeometry args={[0.042, 0.22, 10, 14]} />
+          {/* Front Right Leg + Cream Paw */}
+          <group ref={frontRightLegRef} position={[0.1, -0.04, 0.2]}>
+            <mesh position={[0, -0.13, 0]} material={bodyMaterial} castShadow>
+              <capsuleGeometry args={[0.048, 0.19, 12, 16]} />
             </mesh>
-            <mesh position={[0, -0.28, 0.03]} scale={[1, 0.65, 1.35]} material={furMaterial}>
-              <sphereGeometry args={[0.046, 14, 14]} />
+            <mesh position={[0, -0.26, 0.025]} scale={[1.05, 0.72, 1.32]} material={creamMaterial} castShadow>
+              <sphereGeometry args={[0.056, 16, 16]} />
             </mesh>
           </group>
 
-          {/* Rear Left Leg */}
-          <group ref={rearLeftLegRef} position={[-0.105, -0.02, -0.24]}>
-            <mesh position={[0, -0.15, -0.02]} rotation={[-0.15, 0, 0]} material={furMaterial} castShadow>
-              <capsuleGeometry args={[0.048, 0.24, 10, 14]} />
+          {/* Rear Left Leg + Cream Paw */}
+          <group ref={rearLeftLegRef} position={[-0.11, -0.02, -0.2]}>
+            <mesh position={[0, -0.14, -0.01]} rotation={[-0.14, 0, 0]} material={bodyMaterial} castShadow>
+              <capsuleGeometry args={[0.054, 0.2, 12, 16]} />
             </mesh>
-            <mesh position={[0, -0.3, 0.02]} scale={[1, 0.65, 1.4]} material={furMaterial}>
+            <mesh position={[0, -0.28, 0.02]} scale={[1.05, 0.72, 1.36]} material={creamMaterial} castShadow>
+              <sphereGeometry args={[0.058, 16, 16]} />
+            </mesh>
+          </group>
+
+          {/* Rear Right Leg + Cream Paw */}
+          <group ref={rearRightLegRef} position={[0.11, -0.02, -0.2]}>
+            <mesh position={[0, -0.14, -0.01]} rotation={[-0.14, 0, 0]} material={bodyMaterial} castShadow>
+              <capsuleGeometry args={[0.054, 0.2, 12, 16]} />
+            </mesh>
+            <mesh position={[0, -0.28, 0.02]} scale={[1.05, 0.72, 1.36]} material={creamMaterial} castShadow>
+              <sphereGeometry args={[0.058, 16, 16]} />
+            </mesh>
+          </group>
+
+          {/* Expressive Kitten Head */}
+          <group ref={headGroupRef} position={[0, 0.28, 0.34]}>
+            <mesh scale={[1.06, 0.96, 1.0]} material={headMaterial} castShadow>
+              <sphereGeometry args={[0.205, 28, 28]} />
+            </mesh>
+
+            {/* Soft Chubby Cheeks */}
+            <mesh position={[-0.11, -0.04, 0.09]} scale={[1, 0.85, 0.9]} material={headMaterial}>
+              <sphereGeometry args={[0.09, 16, 16]} />
+            </mesh>
+            <mesh position={[0.11, -0.04, 0.09]} scale={[1, 0.85, 0.9]} material={headMaterial}>
+              <sphereGeometry args={[0.09, 16, 16]} />
+            </mesh>
+
+            {/* Cream Whisker Pads / Muzzle */}
+            <mesh position={[-0.042, -0.065, 0.165]} scale={[1, 0.85, 0.9]} material={creamMaterial}>
+              <sphereGeometry args={[0.052, 16, 16]} />
+            </mesh>
+            <mesh position={[0.042, -0.065, 0.165]} scale={[1, 0.85, 0.9]} material={creamMaterial}>
+              <sphereGeometry args={[0.052, 16, 16]} />
+            </mesh>
+            <mesh position={[0, -0.095, 0.15]} scale={[0.9, 0.65, 0.9]} material={creamMaterial}>
               <sphereGeometry args={[0.048, 14, 14]} />
             </mesh>
-          </group>
 
-          {/* Rear Right Leg */}
-          <group ref={rearRightLegRef} position={[0.105, -0.02, -0.24]}>
-            <mesh position={[0, -0.15, -0.02]} rotation={[-0.15, 0, 0]} material={furMaterial} castShadow>
-              <capsuleGeometry args={[0.048, 0.24, 10, 14]} />
-            </mesh>
-            <mesh position={[0, -0.3, 0.02]} scale={[1, 0.65, 1.4]} material={furMaterial}>
-              <sphereGeometry args={[0.048, 14, 14]} />
-            </mesh>
-          </group>
-
-          {/* Sculpted Feline Head */}
-          <group ref={headGroupRef} position={[0, 0.27, 0.4]}>
-            <mesh scale={[1.02, 0.92, 0.98]} material={furMaterial} castShadow>
-              <sphereGeometry args={[0.175, 28, 28]} />
+            {/* Cute Pink Nose */}
+            <mesh position={[0, -0.038, 0.215]} rotation={[0.35, 0, Math.PI]}>
+              <coneGeometry args={[0.022, 0.022, 3]} />
+              <meshStandardMaterial color="#f2849e" roughness={0.35} />
             </mesh>
 
-            {/* Muzzle */}
-            <mesh position={[0, -0.055, 0.14]} scale={[1, 0.8, 1.1]} material={furMaterial}>
-              <sphereGeometry args={[0.068, 18, 18]} />
-            </mesh>
+            {/* Delicate White Whiskers */}
+            {[-1, 1].map((side) =>
+              [-0.015, 0.008, 0.03].map((wy, idx) => (
+                <mesh
+                  key={`${side}-${idx}`}
+                  position={[side * 0.11, -0.06 + wy, 0.16]}
+                  rotation={[0, side * -0.18, side * (0.14 - idx * 0.12)]}
+                >
+                  <cylinderGeometry args={[0.0022, 0.001, 0.14, 6]} />
+                  <meshBasicMaterial color="#fffaf0" />
+                </mesh>
+              ))
+            )}
 
-            {/* Nose */}
-            <mesh position={[0, -0.036, 0.205]} rotation={[0.3, 0, 0]}>
-              <coneGeometry args={[0.015, 0.018, 3]} />
-              <meshStandardMaterial color="#1f1633" metalness={0.5} roughness={0.2} />
-            </mesh>
-
-            {/* Left Ear */}
-            <group ref={leftEarRef} position={[-0.11, 0.15, -0.02]} rotation={[0.12, -0.2, 0.22]}>
-              <mesh material={furMaterial} castShadow>
-                <coneGeometry args={[0.065, 0.17, 4]} />
+            {/* Large Upright Kitten Ears with Pink Inner Ears & Cream Tufts */}
+            <group ref={leftEarRef} position={[-0.125, 0.175, -0.01]} rotation={[0.1, -0.18, 0.24]}>
+              <mesh material={bodyMaterial} castShadow>
+                <coneGeometry args={[0.088, 0.21, 5]} />
               </mesh>
-              <mesh position={[0, -0.01, 0.018]} scale={[0.55, 0.72, 0.35]}>
-                <coneGeometry args={[0.055, 0.14, 4]} />
-                <meshStandardMaterial
-                  color="#c084fc"
-                  emissive="#9d4edd"
-                  emissiveIntensity={2.0}
-                  toneMapped={false}
-                />
+              <mesh position={[0, -0.015, 0.026]} scale={[0.62, 0.76, 0.4]} material={pinkMaterial}>
+                <coneGeometry args={[0.075, 0.18, 5]} />
+              </mesh>
+              <mesh position={[0.02, -0.045, 0.045]} scale={[0.5, 0.6, 0.4]} material={creamMaterial}>
+                <sphereGeometry args={[0.045, 10, 10]} />
               </mesh>
             </group>
 
-            {/* Right Ear */}
-            <group ref={rightEarRef} position={[0.11, 0.15, -0.02]} rotation={[0.12, 0.2, -0.22]}>
-              <mesh material={furMaterial} castShadow>
-                <coneGeometry args={[0.065, 0.17, 4]} />
+            <group ref={rightEarRef} position={[0.125, 0.175, -0.01]} rotation={[0.1, 0.18, -0.24]}>
+              <mesh material={bodyMaterial} castShadow>
+                <coneGeometry args={[0.088, 0.21, 5]} />
               </mesh>
-              <mesh position={[0, -0.01, 0.018]} scale={[0.55, 0.72, 0.35]}>
-                <coneGeometry args={[0.055, 0.14, 4]} />
-                <meshStandardMaterial
-                  color="#c084fc"
-                  emissive="#9d4edd"
-                  emissiveIntensity={2.0}
-                  toneMapped={false}
-                />
+              <mesh position={[0, -0.015, 0.026]} scale={[0.62, 0.76, 0.4]} material={pinkMaterial}>
+                <coneGeometry args={[0.075, 0.18, 5]} />
+              </mesh>
+              <mesh position={[-0.02, -0.045, 0.045]} scale={[0.5, 0.6, 0.4]} material={creamMaterial}>
+                <sphereGeometry args={[0.045, 10, 10]} />
               </mesh>
             </group>
 
-            {/* Glowing Violet Almond Eyes */}
-            <group ref={leftEyeRef} position={[-0.07, 0.015, 0.148]} rotation={[0, -0.24, 0.14]}>
-              <mesh scale={[1.25, 0.78, 0.45]}>
-                <sphereGeometry args={[0.031, 14, 14]} />
-                <meshStandardMaterial
-                  ref={eyeMatRef}
-                  color="#e9d5ff"
-                  emissive="#c084fc"
-                  emissiveIntensity={3.2}
-                  toneMapped={false}
-                />
+            {/* Large Expressive Golden-Brown Eyes with Catchlights */}
+            <group ref={leftEyeRef} position={[-0.082, 0.022, 0.172]} rotation={[0, -0.24, 0.08]}>
+              {/* Dark Eyeliner Rim */}
+              <mesh position={[0, 0, -0.004]} scale={[1.15, 1.12, 0.45]}>
+                <sphereGeometry args={[0.045, 16, 16]} />
+                <meshBasicMaterial color="#3b1d0a" />
               </mesh>
-              <mesh position={[0, 0, 0.014]} scale={[0.24, 0.85, 0.2]}>
-                <sphereGeometry args={[0.024, 10, 10]} />
-                <meshBasicMaterial color="#05030a" />
+              {/* Golden-Amber Iris */}
+              <mesh scale={[1.05, 1.02, 0.5]} material={eyeIrisMaterial}>
+                <sphereGeometry args={[0.041, 18, 18]} />
+              </mesh>
+              {/* Pupil */}
+              <mesh position={[0, 0, 0.016]} scale={[0.48, 0.78, 0.25]}>
+                <sphereGeometry args={[0.03, 14, 14]} />
+                <meshBasicMaterial color="#140903" />
+              </mesh>
+              {/* Anime White Catchlight */}
+              <mesh position={[0.013, 0.015, 0.023]}>
+                <sphereGeometry args={[0.01, 10, 10]} />
+                <meshBasicMaterial color="#ffffff" />
               </mesh>
             </group>
 
-            <group ref={rightEyeRef} position={[0.07, 0.015, 0.148]} rotation={[0, 0.24, -0.14]}>
-              <mesh scale={[1.25, 0.78, 0.45]}>
-                <sphereGeometry args={[0.031, 14, 14]} />
-                <meshStandardMaterial
-                  color="#e9d5ff"
-                  emissive="#c084fc"
-                  emissiveIntensity={3.2}
-                  toneMapped={false}
-                />
+            <group ref={rightEyeRef} position={[0.082, 0.022, 0.172]} rotation={[0, 0.24, -0.08]}>
+              <mesh position={[0, 0, -0.004]} scale={[1.15, 1.12, 0.45]}>
+                <sphereGeometry args={[0.045, 16, 16]} />
+                <meshBasicMaterial color="#3b1d0a" />
               </mesh>
-              <mesh position={[0, 0, 0.014]} scale={[0.24, 0.85, 0.2]}>
-                <sphereGeometry args={[0.024, 10, 10]} />
-                <meshBasicMaterial color="#05030a" />
+              <mesh scale={[1.05, 1.02, 0.5]} material={eyeIrisMaterial}>
+                <sphereGeometry args={[0.041, 18, 18]} />
+              </mesh>
+              <mesh position={[0, 0, 0.016]} scale={[0.48, 0.78, 0.25]}>
+                <sphereGeometry args={[0.03, 14, 14]} />
+                <meshBasicMaterial color="#140903" />
+              </mesh>
+              <mesh position={[0.013, 0.015, 0.023]}>
+                <sphereGeometry args={[0.01, 10, 10]} />
+                <meshBasicMaterial color="#ffffff" />
               </mesh>
             </group>
           </group>
 
-          {/* Flowing Tail */}
-          <group ref={tailGroupRef} position={[0, 0.08, -0.34]}>
-            <mesh geometry={tailGeometry} material={furMaterial} castShadow />
-            <mesh position={[0, 0.22, -0.78]}>
-              <sphereGeometry args={[0.038, 12, 12]} />
-              <meshStandardMaterial
-                color="#d8b4fe"
-                emissive="#9d4edd"
-                emissiveIntensity={1.8}
-                toneMapped={false}
-              />
-            </mesh>
+          {/* Fluffy Striped Tabby Tail */}
+          <group ref={tailGroupRef} position={[0, 0.06, -0.32]}>
+            <mesh geometry={tailGeometry} material={tailMaterial} castShadow />
           </group>
         </group>
       </group>
     </group>
-    </>
   )
 })
