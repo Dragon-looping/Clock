@@ -20,10 +20,11 @@ function ResponsiveRig({ children }: { children: React.ReactNode }) {
   useFrame((state, delta) => {
     const aspect = size.width / Math.max(1, size.height)
     const halfTanFov = Math.tan(THREE.MathUtils.degToRad(22))
-    // Ensure +/-3.62 world units (clock + running cat) fit horizontally on narrow portrait screens
+    // Ensure +/-3.62 world units fit both vertically (12 o'clock cat) and horizontally
+    const minVerticalZ = 3.65 / halfTanFov
     const targetZ = aspect < 1.0
-      ? Math.max(8.4, 3.62 / (halfTanFov * Math.max(0.35, aspect)))
-      : 8.0
+      ? Math.max(minVerticalZ, 3.62 / (halfTanFov * Math.max(0.35, aspect)))
+      : minVerticalZ
     const targetY = aspect < 0.8 ? 0.22 : 0.15
 
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, Math.min(1, delta * 8))
