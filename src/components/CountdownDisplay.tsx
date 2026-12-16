@@ -21,8 +21,8 @@ function DigitGroup({ value, label, large = false, completed = false }: DigitGro
   return (
     <div className="flex flex-col items-center">
       <span
-        className={`font-mono-tabular font-bold tracking-tight text-slate-50 leading-none transition-all duration-300 ${
-          completed ? 'digit-glow-complete text-fuchsia-100' : 'digit-glow'
+        className={`font-mono-tabular font-bold tracking-tight text-white leading-none transition-all duration-300 ${
+          completed ? 'digit-sunlit-complete text-amber-100' : 'digit-sunlit'
         } ${
           large
             ? 'text-[2.45rem] sm:text-[3.8rem] md:text-[4.8rem]'
@@ -31,7 +31,7 @@ function DigitGroup({ value, label, large = false, completed = false }: DigitGro
       >
         {value}
       </span>
-      <span className="mt-1.5 text-[9px] sm:text-[10px] font-medium tracking-[0.26em] text-purple-200/55 uppercase">
+      <span className="mt-1.5 text-[9px] sm:text-[10px] font-semibold tracking-[0.26em] text-amber-50/90 uppercase drop-shadow-[0_1px_6px_rgba(15,23,42,0.55)]">
         {label}
       </span>
     </div>
@@ -41,7 +41,7 @@ function DigitGroup({ value, label, large = false, completed = false }: DigitGro
 function Separator({ large = false }: { large?: boolean }) {
   return (
     <span
-      className={`font-mono-tabular font-light text-purple-300/45 self-start leading-none select-none ${
+      className={`font-mono-tabular font-light text-amber-100/80 self-start leading-none select-none drop-shadow-[0_2px_8px_rgba(15,23,42,0.45)] ${
         large
           ? 'text-[2.1rem] sm:text-[3.3rem] md:text-[4.2rem] mx-1 sm:mx-2.5'
           : 'text-[1.6rem] sm:text-[2.6rem] md:text-[3.4rem] mx-0.5 sm:mx-2'
@@ -71,13 +71,13 @@ export function CountdownDisplay({ breakdown, status }: CountdownDisplayProps) {
               className="flex flex-col items-center text-center"
             >
               <motion.div
-                animate={{ opacity: [0.85, 1, 0.85], scale: [1, 1.03, 1] }}
+                animate={{ opacity: [0.9, 1, 0.9], scale: [1, 1.03, 1] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[0.18em] text-white digit-glow-complete uppercase"
+                className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[0.18em] text-white digit-sunlit-complete uppercase"
               >
                 TIME&apos;S UP
               </motion.div>
-              <span className="mt-3 text-xs sm:text-sm tracking-[0.3em] text-fuchsia-200/75 uppercase font-mono-tabular">
+              <span className="mt-3 text-xs sm:text-sm tracking-[0.3em] text-amber-100/90 uppercase font-mono-tabular drop-shadow">
                 00 : 00 : 00
               </span>
             </motion.div>
@@ -125,14 +125,14 @@ export function CountdownDisplay({ breakdown, status }: CountdownDisplayProps) {
           )}
         </AnimatePresence>
 
-        {/* Subtle Status Indicator */}
+        {/* Subtle Daylight Status Indicator */}
         <AnimatePresence>
           {isPaused && (
             <motion.div
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4 }}
-              className="mt-4 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-400/25 backdrop-blur-md text-[10px] tracking-[0.28em] text-purple-200/80 uppercase"
+              className="mt-4 px-3.5 py-1 rounded-full bg-white/75 border border-amber-300/70 backdrop-blur-md text-[10px] font-semibold tracking-[0.28em] text-slate-800 uppercase shadow-sm"
             >
               Paused
             </motion.div>

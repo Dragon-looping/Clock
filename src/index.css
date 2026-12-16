@@ -14,7 +14,7 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #030306;
+    background-color: #4ea8de;
     font-family: var(--font-display);
     -webkit-tap-highlight-color: transparent;
   }
@@ -25,24 +25,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.digit-glow {
+.digit-sunlit {
   text-shadow:
-    0 0 18px rgba(168, 85, 247, 0.55),
-    0 0 42px rgba(139, 92, 246, 0.28),
-    0 2px 12px rgba(0, 0, 0, 0.9);
+    0 2px 14px rgba(15, 23, 42, 0.45),
+    0 0 26px rgba(254, 243, 199, 0.55);
 }
 
-.digit-glow-complete {
+.digit-sunlit-complete {
   text-shadow:
-    0 0 24px rgba(244, 114, 182, 0.85),
-    0 0 60px rgba(168, 85, 247, 0.65),
-    0 0 100px rgba(192, 132, 252, 0.45);
+    0 2px 16px rgba(146, 64, 14, 0.5),
+    0 0 34px rgba(251, 191, 36, 0.85),
+    0 0 60px rgba(255, 255, 255, 0.75);
 }
 
-/* Custom dark datetime-local calendar icon */
+/* Custom daylight datetime-local calendar icon */
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85) sepia(0.3) saturate(2.5) hue-rotate(245deg);
   cursor: pointer;
+  opacity: 0.75;
 }
 
 /* Hide number input spinners */

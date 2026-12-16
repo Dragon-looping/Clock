@@ -95,7 +95,7 @@ export function ControlPanel({
 
   return (
     <div className="fixed bottom-5 sm:bottom-7 inset-x-0 z-20 flex flex-col items-center px-4 pointer-events-none">
-      {/* Expandable Settings Popover */}
+      {/* Expandable Sunlit Glass Settings Popover */}
       <AnimatePresence>
         {settingsOpen && (
           <motion.div
@@ -103,18 +103,18 @@ export function ControlPanel({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto mb-3 w-full max-w-[360px] rounded-2xl bg-[#0b0a14]/82 border border-purple-400/20 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.75),0_0_35px_rgba(157,78,221,0.18)] p-4 sm:p-5 text-slate-100"
+            className="pointer-events-auto mb-3 w-full max-w-[360px] rounded-2xl bg-white/78 border border-white/85 backdrop-blur-2xl shadow-[0_20px_50px_rgba(15,23,42,0.22)] p-4 sm:p-5 text-slate-800"
           >
             {/* Header + Mode Switch */}
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-sky-900/[0.06] border border-sky-900/[0.08]">
                 <button
                   type="button"
                   onClick={() => setMode('duration')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     mode === 'duration'
-                      ? 'bg-purple-500/25 text-purple-100 border border-purple-400/30 shadow-[0_0_12px_rgba(168,85,247,0.25)]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white text-amber-700 shadow-sm border border-amber-200/70'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -123,10 +123,10 @@ export function ControlPanel({
                 <button
                   type="button"
                   onClick={() => setMode('date')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     mode === 'date'
-                      ? 'bg-purple-500/25 text-purple-100 border border-purple-400/30 shadow-[0_0_12px_rgba(168,85,247,0.25)]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white text-amber-700 shadow-sm border border-amber-200/70'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5" />
@@ -138,7 +138,7 @@ export function ControlPanel({
                 type="button"
                 onClick={() => setSettingsOpen(false)}
                 aria-label="Close settings"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-900/[0.06] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -161,9 +161,9 @@ export function ControlPanel({
                           max={field.max}
                           value={field.val}
                           onChange={(e) => field.set(e.target.value)}
-                          className="w-full text-center font-mono-tabular text-lg font-semibold py-2 rounded-xl bg-black/50 border border-white/10 focus:border-purple-400/60 focus:outline-none focus:ring-1 focus:ring-purple-500/40 text-white transition-all"
+                          className="w-full text-center font-mono-tabular text-lg font-semibold py-2 rounded-xl bg-white/80 border border-slate-300/70 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-300/50 text-slate-800 transition-all"
                         />
-                        <span className="mt-1.5 text-[10px] tracking-[0.15em] text-slate-400 uppercase">
+                        <span className="mt-1.5 text-[10px] font-medium tracking-[0.15em] text-slate-500 uppercase">
                           {field.label}
                         </span>
                       </label>
@@ -182,7 +182,7 @@ export function ControlPanel({
                         key={preset.label}
                         type="button"
                         onClick={() => applyPreset(...preset.args)}
-                        className="flex-1 py-1.5 rounded-lg text-xs font-mono-tabular text-purple-200/80 bg-white/[0.04] hover:bg-purple-500/20 border border-white/[0.06] hover:border-purple-400/30 transition-all cursor-pointer"
+                        className="flex-1 py-1.5 rounded-lg text-xs font-mono-tabular font-medium text-slate-700 bg-white/65 hover:bg-amber-100/80 border border-slate-200/80 hover:border-amber-300 transition-all cursor-pointer"
                       >
                         {preset.label}
                       </button>
@@ -198,17 +198,17 @@ export function ControlPanel({
                       setTargetDateTime(e.target.value)
                       setDateError('')
                     }}
-                    className="w-full font-mono-tabular text-sm px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 focus:border-purple-400/60 focus:outline-none focus:ring-1 focus:ring-purple-500/40 text-white transition-all"
+                    className="w-full font-mono-tabular text-sm px-3.5 py-2.5 rounded-xl bg-white/80 border border-slate-300/70 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-300/50 text-slate-800 transition-all"
                   />
                   {dateError && (
-                    <p className="text-xs text-pink-400">{dateError}</p>
+                    <p className="text-xs text-rose-600 font-medium">{dateError}</p>
                   )}
                 </div>
               )}
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs font-semibold tracking-[0.18em] uppercase shadow-[0_0_24px_rgba(168,85,247,0.4)] transition-all cursor-pointer active:scale-[0.99]"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-semibold tracking-[0.18em] uppercase shadow-[0_6px_20px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-[0.99]"
               >
                 Start Countdown
               </button>
@@ -217,19 +217,18 @@ export function ControlPanel({
         )}
       </AnimatePresence>
 
-      {/* Main Floating Glassmorphic Dock */}
+      {/* Main Floating Translucent Daylight Dock */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 rounded-full bg-[#0b0a14]/75 border border-white/[0.1] backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.75),0_0_25px_rgba(157,78,221,0.14)]"
+        className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 rounded-full bg-white/70 border border-white/85 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.18)]"
       >
-        {/* Primary Play / Pause / Resume */}
         {status === 'running' ? (
           <button
             type="button"
             onClick={onPause}
-            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 text-purple-100 text-xs font-semibold tracking-[0.16em] uppercase transition-all cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-900 text-xs font-semibold tracking-[0.16em] uppercase transition-all cursor-pointer active:scale-95"
           >
             <Pause className="w-3.5 h-3.5 fill-current" />
             <span>Pause</span>
@@ -238,7 +237,7 @@ export function ControlPanel({
           <button
             type="button"
             onClick={onResume}
-            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-purple-600/90 to-fuchsia-600/90 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs font-semibold tracking-[0.16em] uppercase shadow-[0_0_20px_rgba(168,85,247,0.45)] transition-all cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-semibold tracking-[0.16em] uppercase shadow-[0_4px_16px_rgba(245,158,11,0.38)] transition-all cursor-pointer active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Resume</span>
@@ -247,28 +246,26 @@ export function ControlPanel({
           <button
             type="button"
             onClick={onStart}
-            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-purple-600/90 to-fuchsia-600/90 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs font-semibold tracking-[0.16em] uppercase shadow-[0_0_20px_rgba(168,85,247,0.45)] transition-all cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-semibold tracking-[0.16em] uppercase shadow-[0_4px_16px_rgba(245,158,11,0.38)] transition-all cursor-pointer active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Start</span>
           </button>
         )}
 
-        {/* Reset */}
         <button
           type="button"
           onClick={onReset}
           aria-label="Reset timer"
           title="Reset"
-          className="flex items-center gap-1.5 px-3 py-2 rounded-full text-slate-300 hover:text-white hover:bg-white/[0.07] text-xs font-medium tracking-[0.14em] uppercase transition-all cursor-pointer active:scale-95"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-full text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06] text-xs font-medium tracking-[0.14em] uppercase transition-all cursor-pointer active:scale-95"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Reset</span>
         </button>
 
-        <div className="w-px h-5 bg-white/10 mx-0.5" />
+        <div className="w-px h-5 bg-slate-900/10 mx-0.5" />
 
-        {/* Sound Toggle */}
         <button
           type="button"
           onClick={onToggleSound}
@@ -276,14 +273,13 @@ export function ControlPanel({
           title={soundEnabled ? 'Sound On' : 'Sound Off'}
           className={`p-2 rounded-full transition-all cursor-pointer ${
             soundEnabled
-              ? 'text-purple-300 hover:bg-purple-500/15'
-              : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.06]'
+              ? 'text-amber-600 hover:bg-amber-500/15'
+              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-900/[0.06]'
           }`}
         >
           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
         </button>
 
-        {/* Settings Toggle */}
         <button
           type="button"
           onClick={() => setSettingsOpen((prev) => !prev)}
@@ -291,8 +287,8 @@ export function ControlPanel({
           title="Timer Settings"
           className={`p-2 rounded-full transition-all cursor-pointer ${
             settingsOpen
-              ? 'bg-purple-500/25 text-purple-100 border border-purple-400/35'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+              ? 'bg-amber-500/20 text-amber-800 border border-amber-400/50'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06]'
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
