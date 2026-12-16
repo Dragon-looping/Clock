@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #030306;
+    font-family: var(--font-display);
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.digit-glow {
+  text-shadow:
+    0 0 18px rgba(168, 85, 247, 0.55),
+    0 0 42px rgba(139, 92, 246, 0.28),
+    0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.digit-glow-complete {
+  text-shadow:
+    0 0 24px rgba(244, 114, 182, 0.85),
+    0 0 60px rgba(168, 85, 247, 0.65),
+    0 0 100px rgba(192, 132, 252, 0.45);
+}
+
+/* Custom dark datetime-local calendar icon */
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(0.3) saturate(2.5) hue-rotate(245deg);
+  cursor: pointer;
+}
+
+/* Hide number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
