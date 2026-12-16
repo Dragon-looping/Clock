@@ -86,6 +86,16 @@ export function ChronoCat({ status }: ChronoCatProps) {
       const x = Math.cos(angle) * CAT_ORBIT_RADIUS
       const y = CAT_CLOCK_CENTER_Y + Math.sin(angle) * CAT_ORBIT_RADIUS
       orbitGroupRef.current.position.set(x, y, 0.24)
+
+      // Align local +Y radially outward and local +X along the clockwise tangent
+      const tangentZ = angle - Math.PI / 2
+      orbitGroupRef.current.rotation.z = tangentZ
+      // Subtle inward bank toward the viewer for 3D depth
+      orbitGroupRef.current.rotation.x = THREE.MathUtils.lerp(
+        orbitGroupRef.current.rotation.x,
+        hoveredRef.current ? 0.14 : 0.06,
+        dt * 5
+      )
     }
 
     // Natural occasional blinking
